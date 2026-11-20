@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"time"
 )
 
 // An extension runs one of two ways, its state's start says which. startLogin: the system's own service, a launchd
@@ -153,7 +154,7 @@ func (a *App) installService(exe string) error {
 		return err
 	}
 	if runtime.GOOS == "darwin" {
-		quiet("launchctl", "bootout", a.domain()+"/"+a.label()) // an earlier install, with an older binary or port
+		a.bootout() // an earlier install, with an older binary or port
 		return run("launchctl", "bootstrap", a.domain(), path)
 	}
 	if err := run("systemctl", "--user", "daemon-reload"); err != nil {
@@ -228,6 +229,22 @@ func (a *App) service(verb string) error {
 		return run("launchctl", "kickstart", a.domain()+"/"+a.label())
 	}
 	return nil
+}
+
+// bootout stops the service and waits for launchd to let it go: bootout returns while the old one is still being
+// torn down, and a bootstrap of the same label then fails with 5, Input/output error. A few seconds at most; a
+// service that takes longer leaves that error to the bootstrap after.
+func (a *App) bootout() {
+	target := a.domain() + "/" + a.label()
+	if quiet("launchctl", "bootout", target) != nil {
+		return // none was loaded
+	}
+	for range 50 {
+		if quiet("launchctl", "print", target) != nil {
+			return
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
 }
 
 func (a *App) domain() string { return fmt.Sprintf("gui/%d", os.Getuid()) }
