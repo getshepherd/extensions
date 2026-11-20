@@ -98,13 +98,21 @@ the page loads, each time it is shown and when what it shows changes:
   "dir": "/Users/me/.herdr/worktrees/app/fix-login",
   "workspace": { "id": "w1", "label": "fix-login" },
   "project": { "root": "/Users/me/src/app", "key": "/Users/me/src/app/.git" },
-  "worktree": { "path": "/Users/me/.herdr/worktrees/app/fix-login", "branch": "fix-login", "linked": true }
+  "worktree": { "path": "/Users/me/.herdr/worktrees/app/fix-login", "branch": "fix-login", "linked": true },
+  "backend": "herdr",
+  "session": { "name": "work", "socket": "/Users/me/.config/herdr/sessions/work/herdr.sock", "machine": null }
 }
 ```
 
 In the right panel that is the panel's workspace; in the main area, the workspace shown. `dir` is the folder of the
 workspace's focused pane; `project` and `worktree` are `null` for a workspace outside git, `branch` for a detached
 HEAD, and all of it when no workspace is shown.
+
+`backend` is what runs Shepherd's terminals (`herdr`, `hc`, `rex`, `tmux`), and `session` the herdr session shown,
+`null` on another backend: its `name` (`null` for a socket outside herdr's folder), the API `socket` a `herdr`
+command reaches it by (`HERDR_SOCKET_PATH=<socket> herdr pane list`), and the SSH target of the `machine` it runs
+on, `null` for this one. The service is one for every session, so a page that lists what the backend holds passes
+the socket on, and reads again when the event brings another.
 
 ## The page
 
